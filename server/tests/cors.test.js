@@ -8,9 +8,12 @@ import { createCorsOptions } from "../config/cors.js";
 test("CORS supports configured origins, auth headers, and JSON auth responses", async (t) => {
   const frontendOrigin = "https://test-x6s7.vercel.app";
   const app = express();
-  app.use(cors(createCorsOptions(`${frontendOrigin}, http://localhost:5173`)));
+  app.use(cors(createCorsOptions("http://localhost:5173, https://preview.example")));
   app.get("/api/auth/is-authenticated", (req, res) => {
     res.json({ isAuthenticated: false });
+  });
+  app.get("/test-error", (req, res) => {
+    res.status(500).json({ message: "Internal server error" });
   });
 
   const server = app.listen(0, "127.0.0.1");
@@ -29,12 +32,31 @@ test("CORS supports configured origins, auth headers, and JSON auth responses", 
   assert.match(response.headers.get("content-type"), /application\/json/);
   assert.equal(response.headers.get("access-control-allow-origin"), frontendOrigin);
   assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+  assert.match(response.headers.get("vary"), /Origin/);
   assert.deepEqual(await response.json(), { isAuthenticated: false });
 
   const localResponse = await fetch(url, {
     headers: { Origin: "http://localhost:5173" },
   });
   assert.equal(localResponse.headers.get("access-control-allow-origin"), "http://localhost:5173");
+
+  const configuredResponse = await fetch(url, {
+    headers: { Origin: "https://preview.example" },
+  });
+  assert.equal(configuredResponse.headers.get("access-control-allow-origin"), "https://preview.example");
+
+  const errorResponse = await fetch(`http://127.0.0.1:${port}/test-error`, {
+    headers: { Origin: frontendOrigin },
+  });
+  assert.equal(errorResponse.status, 500);
+  assert.equal(errorResponse.headers.get("access-control-allow-origin"), frontendOrigin);
+  assert.deepEqual(await errorResponse.json(), { message: "Internal server error" });
+
+  const untrustedResponse = await fetch(url, {
+    headers: { Origin: "https://untrusted.example" },
+  });
+  assert.equal(untrustedResponse.status, 200);
+  assert.equal(untrustedResponse.headers.get("access-control-allow-origin"), null);
 
   const preflight = await fetch(url, {
     method: "OPTIONS",
@@ -50,16 +72,4 @@ test("CORS supports configured origins, auth headers, and JSON auth responses", 
   assert.match(preflight.headers.get("access-control-allow-methods"), /\bOPTIONS\b/);
   assert.match(preflight.headers.get("access-control-allow-headers"), /Content-Type/i);
   assert.match(preflight.headers.get("access-control-allow-headers"), /Authorization/i);
-});
-
-test("CORS does not grant unconfigured origins access", () => {
-  const options = createCorsOptions("https://test-x6s7.vercel.app,http://localhost:5173");
-  let allowed;
-
-  options.origin("https://untrusted.example", (error, isAllowed) => {
-    assert.ifError(error);
-    allowed = isAllowed;
-  });
-
-  assert.equal(allowed, false);
 });
