@@ -103,7 +103,7 @@ The easiest way to get SoulSync running is using Docker. Ensure you have Docker 
 | `IMAGEKIT_PUBLIC_KEY` | Public key for ImageKit.io media storage. |
 | `IMAGEKIT_PRIVATE_KEY` | Private key for ImageKit.io media storage. |
 | `IMAGEKIT_URL_ENDPOINT` | URL endpoint for ImageKit.io storage. |
-| `CLIENT_URL` | Frontend URL (e.g., `http://localhost:5173`). |
+| `CLIENT_URL` | Comma-separated allowed frontend origins (e.g., `https://test-x6s7.vercel.app,http://localhost:5173`). |
 | `PYTHON_SERVER` | URL of the AI service (e.g., `http://localhost:8000`). |
 | `JOURNAL_ENCRYPTION_KEY` | 32-byte hexadecimal key for AES-256 journal encryption. |
 | `VAPID_PUBLIC_KEY` | Public Key for Web Push notifications. |
@@ -127,7 +127,7 @@ The easiest way to get SoulSync running is using Docker. Ensure you have Docker 
 
 | Variable | Description |
 | :--- | :--- |
-| `VITE_BASE_URL` | Backend API URL (e.g., `http://localhost:5000`). |
+| `VITE_BASE_URL` | Absolute backend API origin (e.g., `https://test-wosz.vercel.app`; use `http://localhost:5000` locally). |
 | `VITE_IMAGEKIT_ENDPOINT` | URL endpoint for ImageKit.io. |
 | `VITE_IMAGEKIT_PUBLIC_KEY`| Public key for ImageKit.io. |
 | `VITE_IMAGEKIT_PRIVATE_KEY`| Private key for ImageKit.io. |
